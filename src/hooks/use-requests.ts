@@ -33,12 +33,12 @@ export function useRequests(inboxToken: string | null) {
       setConnection('offline');
       return;
     }
-    let closed = false;
+    const abort = new AbortController();
     const refresh = () => {
       const seq = ++listSeq.current;
       void listRequests(inboxToken)
         .then((rows) => {
-          if (!closed && listSeq.current === seq)
+          if (!abort.signal.aborted && listSeq.current === seq)
             setRequests((current) => {
               const merged = new Map([...rows, ...current].map((row) => [row.id, row]));
               return [...merged.values()]
@@ -47,25 +47,25 @@ export function useRequests(inboxToken: string | null) {
             });
         })
         .catch(() => {
-          if (!closed) setConnection('offline');
+          if (!abort.signal.aborted) setConnection('offline');
         });
     };
 
     refresh();
     const source = new EventSource(inboxEventsUrl(inboxToken));
     source.addEventListener('ready', () => {
-      if (!closed) {
+      if (!abort.signal.aborted) {
         setConnection('connected');
         refresh();
       }
     });
     source.addEventListener('keepalive', () => {
-      if (!closed) {
+      if (!abort.signal.aborted) {
         setConnection('connected');
       }
     });
     source.addEventListener('request', (event) => {
-      if (closed) {
+      if (abort.signal.aborted) {
         return;
       }
       const summary = JSON.parse(event.data) as RequestSummaryDto;
@@ -81,13 +81,13 @@ export function useRequests(inboxToken: string | null) {
       setConnection('connected');
     });
     source.addEventListener('error', () => {
-      if (!closed) {
+      if (!abort.signal.aborted) {
         setConnection(source.readyState === EventSource.CONNECTING ? 'reconnecting' : 'offline');
       }
     });
 
     return () => {
-      closed = true;
+      abort.abort();
       source.close();
       setConnection('offline');
     };
