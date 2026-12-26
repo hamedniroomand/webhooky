@@ -20,6 +20,7 @@ describe('session', () => {
     expect(cookie).toContain(`${config.sessionCookieName}=`);
     expect(cookie.toLowerCase()).toContain('httponly');
     expect(cookie.toLowerCase()).toContain('samesite=lax');
+    expect(cookie).toContain('Path=/api;');
   });
 
   test('cookie value is not a webhook token', async () => {

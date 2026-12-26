@@ -14,7 +14,7 @@ export function buildSessionCookie(secret: string, req: Request): string {
     `${config.sessionCookieName}=${encodeURIComponent(secret)}`,
     'HttpOnly',
     'SameSite=Lax',
-    'Path=/',
+    'Path=/api',
     `Max-Age=${config.sessionMaxAgeSeconds}`,
   ];
   if (isSecureRequest(req)) {

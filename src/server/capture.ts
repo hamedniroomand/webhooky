@@ -29,10 +29,25 @@ const STRIPPED_HEADERS = new Set([
   'forwarded',
 ]);
 
+function withoutSessionCookie(cookie: string): string {
+  return cookie
+    .split(';')
+    .map((part) => part.trim())
+    .filter((part) => !part.startsWith(`${config.sessionCookieName}=`))
+    .join('; ');
+}
+
 function headerPairs(req: Request): Pair[] {
   const pairs: Pair[] = [];
   req.headers.forEach((value, name) => {
     if (STRIPPED_HEADERS.has(name.toLowerCase())) {
+      return;
+    }
+    if (name.toLowerCase() === 'cookie') {
+      const cookie = withoutSessionCookie(value);
+      if (cookie) {
+        pairs.push([name, cookie]);
+      }
       return;
     }
     pairs.push([name, value]);

@@ -60,6 +60,20 @@ describe('capture', () => {
     expect(blob).not.toContain('203.0.113.1');
   });
 
+  test('does not store the session cookie, keeps other cookies', async () => {
+    server = startTestServer();
+    const session = getStore().createSession();
+    const inbox = getStore().createInbox(session.id);
+    const send = (cookie: string) =>
+      fetch(`${server?.baseUrl}/h/${inbox.publicToken}`, { headers: { cookie } });
+    await send(`a=1; webhooky_session=${session.secret}; b=2`);
+    await send(`webhooky_session=${session.secret}`);
+    const cookies = getStore()
+      .listRequests(inbox.id)
+      .flatMap((row) => row.headers.filter(([name]) => name === 'cookie'));
+    expect(cookies).toEqual([['cookie', 'a=1; b=2']]);
+  });
+
   test('unknown token returns 404 JSON', async () => {
     server = startTestServer();
     const res = await fetch(`${server.baseUrl}/h/does-not-exist`, {
